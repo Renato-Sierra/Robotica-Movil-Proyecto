@@ -1,0 +1,48 @@
+<launch>
+    <!-- Simulador de TurtleBot -->
+    <node pkg="very_simple_robot_simulator" exec="kobuki_simulator.py" name="kobuki_simulator" output="screen" />
+
+    <!-- Simulador de LIDAR -->
+    <node pkg="very_simple_robot_simulator" exec="lidar_simulator" name="lidar_simulator">
+        <param name="effective_hfov" value="181.0" />
+        <param name="view_depth" value="20.0" />
+    </node>
+
+    <!-- Simulador de ambiente (World State) -->
+    <node pkg="very_simple_robot_simulator" exec="world_state_gui.py" name="world_state_gui" output="screen" >
+        <param name="map_file" value="$(find-pkg-share proyecto_grupo_3_2026)/mapa_bodega.yaml" />
+    </node>
+
+    <!-- Transformacion base_link -> laser (Lidar en el centro del robot) -->
+    <node pkg="tf2_ros" exec="static_transform_publisher" name="base_link_to_laser"
+          args="--x 0 --y 0 --z 0 --roll 0 --pitch 0 --yaw 0 --frame-id base_link --child-frame-id laser" />
+
+    <!-- Visualizador RViz2 -->
+    <node pkg="rviz2" exec="rviz2" name="rviz" output="screen"
+          args="-d $(find-pkg-share proyecto_grupo_3_2026)/rviz/proyecto.rviz" />
+
+    <!-- AMCL -->
+    <node pkg="nav2_amcl" exec="amcl" name="amcl" output="screen">
+        <param name="scan_topic" value="scan_restamped" />
+        <param name="global_frame_id" value="world_map" />
+        <param name="base_frame_id" value="base_link" />
+        <param name="odom_frame_id" value="odom" />
+        <param name="robot_model_type" value="nav2_amcl::DifferentialMotionModel" />
+        <param name="use_map_topic" value="true" />
+        <param name="map_topic" value="world_map" />
+        <param name="laser_max_beams" value="181" />
+        <!-- En Nav2 Humble el nombre real es max_beams (laser_max_beams es de ROS 1) -->
+        <param name="max_beams" value="181" />
+        <param name="min_particles" value="250" />
+    </node>
+
+    <!-- Stack de navegacion Nav2 -->
+    <include file="$(find-pkg-share nav2_bringup)/launch/navigation_launch.py" >
+        <arg name="params_file" value="$(find-pkg-share proyecto_grupo_3_2026)/params/nav2_params.yaml" />
+    </include>
+
+    <!-- Arreglo momentaneo, para probar sin este nodo simplemente cambiar la linea 26 -->
+    <!-- de este launch por "scan" -->
+    <node pkg="proyecto_grupo_3_2026" exec="scan_restamper.py" name="scan_restamper" output="screen" />
+
+</launch>
